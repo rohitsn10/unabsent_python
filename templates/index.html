@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Feature Extraction</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+        }
+        #container {
+            width: 80%;
+            max-width: 600px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        #video {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .button-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #capture, #submit {
+            background-color: #4caf50;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        #capture:hover, #submit:hover {
+            background-color: #45a049;
+        }
+        #result {
+            margin-top: 20px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <h1>Face Feature Extraction</h1>
+        <video id="video" width="640" height="480" autoplay></video>
+        <br>
+        <div class="button-container">
+            <button id="capture">Capture Image</button>
+            <button id="submit" style="display: none;">Submit</button>
+        </div>
+        <canvas id="canvas" width="640" height="480" style="display:none;"></canvas>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const context = canvas.getContext('2d');
+        const captureButton = document.getElementById('capture');
+        const submitButton = document.getElementById('submit');
+        const resultDiv = document.getElementById('result');
+
+        let imgData = null;
+
+        // Access the webcam
+        async function init() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+            } catch (err) {
+                console.error('Error accessing the webcam:', err);
+            }
+        }
+        init();
+
+        // Capture image from webcam
+        captureButton.addEventListener('click', () => {
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            imgData = canvas.toDataURL('image/jpeg');
+            submitButton.style.display = 'block';
+        });
+
+        // Submit captured image for feature extraction
+        submitButton.addEventListener('click', () => {
+            sendData(imgData);
+        });
+
+        // Send captured image data to backend
+        async function sendData(imgData) {
+            const response = await fetch('/submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ image: imgData })
+            });
+            const data = await response.json();
+            if (data.success) {
+                resultDiv.innerText = 'Features extracted and saved in JSON file.';
+            } else {
+                resultDiv.innerText = data.message;
+            }
+        }
+    </script>
+</body>
+</html>
